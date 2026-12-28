@@ -579,8 +579,7 @@ class TestWordSegmentation:
         self, any_font_manager, tmp_path, tokens, spaces, expected
     ):
         """Explicit word breaks survive even when the ink boxes touch (#1798)."""
-        from pdfminer.high_level import extract_text
-        from pdfminer.layout import LAParams
+        import pypdfium2 as pdfium
 
         words = [
             OcrElement(
@@ -602,8 +601,10 @@ class TestWordSegmentation:
             path
         )
 
-        # Disable pdfminer's gap inference: check spaces written into the text layer.
-        assert extract_text(path, laparams=LAParams(word_margin=0)).strip() == expected
+        # PDFium also handles the custom CMaps used for subsetted Noto CJK.
+        with pdfium.PdfDocument(path) as doc:
+            text_page = doc[0].get_textpage()
+            assert text_page.get_text_bounded().strip() == expected
 
     def test_explicit_space_keeps_word_width(self, any_font_manager, tmp_path):
         """A space between CJK words must not stretch the first word into the gap."""

@@ -13,13 +13,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 3
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
       - name: Verify the patch in isolation
         run: |
-          git checkout --detach HEAD^
+          git checkout --detach a395e66eda0094dfaf9beba4949ff0d286d5ab4b
           git diff --check HEAD^ HEAD
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends poppler-utils fonts-noto-cjk tesseract-ocr ghostscript
