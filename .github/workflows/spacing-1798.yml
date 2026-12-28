@@ -1,0 +1,30 @@
+name: OCR word separator tests
+on:
+  push:
+    branches: [verify-ocr-spacing-1798]
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.repository == 'jayjay9191/OCRmyPDF'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Verify the patch in isolation
+        run: |
+          git checkout --detach HEAD^
+          git diff --check HEAD^ HEAD
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends poppler-utils fonts-noto-cjk tesseract-ocr ghostscript
+          python -m pip install --no-cache-dir . pytest pytest-cov pytest-xdist ruff
+          pdftotext -v
+          ruff check $(git diff --name-only HEAD^ HEAD)
+          ruff format --check $(git diff --name-only HEAD^ HEAD)
+          python -m pytest -o addopts= tests/test_ocr_element.py tests/test_fpdf_renderer.py -q -rs
