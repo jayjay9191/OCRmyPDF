@@ -48,7 +48,7 @@ jobs:
               print("Observed size", expected.stat().st_size, "finished", "OCR is done" in _read_log(watcher_log))
               _wait_for_log(watcher_log, 'OCR is done', 'OCR completion')"""))
           PY
-            uv run --no-dev pytest -s -q tests/test_watcher.py::test_watcher | tee "$RUNNER_TEMP/sample"
+            uv run --no-dev pytest -n 0 -s -q tests/test_watcher.py::test_watcher | tee "$RUNNER_TEMP/sample"
             if [ "$revision" = 'HEAD^' ]; then
               test "$(grep -c 'Observed size 0 finished False' "$RUNNER_TEMP/sample")" -eq 2
             else
