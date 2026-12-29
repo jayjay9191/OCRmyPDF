@@ -1,0 +1,44 @@
+name: Watcher shutdown comparison
+on:
+  push:
+    branches: [verify-watcher-1861]
+permissions:
+  contents: read
+jobs:
+  watcher:
+    if: github.repository == 'jayjay9191/OCRmyPDF'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: [ef39ccadc68c6a1a09c017ffa74023f68d8ad016, 3cb3beaf89f8c9525eb91eae45dd011607578e50]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.revision }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        id: py
+        with:
+          python-version: '3.11'
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+      - name: Install test dependencies
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends ghostscript jbig2dec libexempi8 pngquant poppler-utils tesseract-ocr tesseract-ocr-deu fonts-noto-core unpaper
+          uv sync --group test --python "${{ steps.py.outputs.python-path }}"
+      - name: Watcher suite with coverage
+        run: uv run --no-dev pytest --cov --cov-report= -n 2 -q -rs tests/test_watcher.py
+      - name: Repeat the three affected scenarios twice
+        if: success() || failure()
+        run: |
+          test -x .venv/bin/python
+          result=0
+          for run in 1 2; do
+            uv run --no-dev pytest --cov --cov-report= -n 2 -q -rs tests/test_watcher.py::test_watcher tests/test_watcher.py::test_watcher_skips_fifo_input tests/test_watcher.py::test_watcher_survives_encrypted_pdf || result=1
+          done
+          exit "$result"
