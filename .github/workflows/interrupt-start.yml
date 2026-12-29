@@ -44,5 +44,8 @@ jobs:
         run: |
           git restore --source HEAD src/ocrmypdf/builtin_plugins/concurrency.py
           git diff --exit-code
-          uv run --no-dev pytest -n 0 -q tests/test_concurrency.py -k progress_bar --cov=ocrmypdf.builtin_plugins.concurrency --cov-report=term-missing
-          uv run --no-dev pytest --cov --cov-report= -n 2 -q -rs tests/test_concurrency.py tests/test_watcher.py
+          uv run --no-dev pytest -n 0 -q tests/test_concurrency.py -k progress_bar --cov --cov-report=
+          uv run --no-dev coverage report -m --include="*/builtin_plugins/concurrency.py"
+      - name: Combined watcher and concurrency tests
+        if: success() || failure()
+        run: uv run --no-dev pytest --cov --cov-report= -n 2 -q -rs tests/test_concurrency.py tests/test_watcher.py
